@@ -1,0 +1,63 @@
+<mujoco model="eros striker scene (RoboCup KidSize field)">
+  <include file="eros_mjx_feetonly.xml"/>
+
+  <statistic center="0 0 0.3" extent="3" meansize="0.04"/>
+
+  <visual>
+    <headlight diffuse=".8 .8 .8" ambient=".3 .3 .3" specular="0 0 0"/>
+    <global azimuth="120" elevation="-25" offwidth="1920" offheight="1080"/>
+    <quality shadowsize="4096"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="1 1 1" rgb2="1 1 1" width="800" height="800"/>
+    <texture type="2d" name="grass" builtin="checker" rgb1="0.18 0.55 0.2" rgb2="0.16 0.5 0.18" width="300" height="300"/>
+    <material name="grass" texture="grass" texuniform="true" texrepeat="10 10" reflectance="0"/>
+    <texture type="2d" name="ball" builtin="checker" rgb1="1 1 1" rgb2="0.1 0.1 0.1" width="64" height="64"/>
+    <material name="ball" texture="ball" texrepeat="3 3"/>
+  </asset>
+
+  <worldbody>
+    <!-- Field: 9 m x 6 m, opponent goal (yellow) at +x, own goal (blue) at -x.
+         Lines and goals are visual only. striker.py reads the field size from
+         its config, so keep them in sync if you change them. -->
+    <geom name="floor" size="0 0 0.01" type="plane" material="grass" contype="1" conaffinity="0" priority="1"
+      friction="0.6" condim="3"/>
+    <geom name="line_top" type="box" pos="0 3.0 0.001" size="4.5 0.025 0.001" rgba="1 1 1 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="line_bottom" type="box" pos="0 -3.0 0.001" size="4.5 0.025 0.001" rgba="1 1 1 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="line_left" type="box" pos="-4.5 0 0.001" size="0.025 3.0 0.001" rgba="1 1 1 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="line_right" type="box" pos="4.5 0 0.001" size="0.025 3.0 0.001" rgba="1 1 1 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="line_mid" type="box" pos="0 0 0.001" size="0.025 3.0 0.001" rgba="1 1 1 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="goal_opp_post_l" type="cylinder" pos="4.55 1.3 0.6" size="0.05 0.6" rgba="1 1 0 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="goal_opp_post_r" type="cylinder" pos="4.55 -1.3 0.6" size="0.05 0.6" rgba="1 1 0 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="goal_opp_bar" type="box" pos="4.55 0 1.2" size="0.05 1.3 0.05" rgba="1 1 0 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="goal_own_post_l" type="cylinder" pos="-4.55 1.3 0.6" size="0.05 0.6" rgba="0.6 0.6 1 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="goal_own_post_r" type="cylinder" pos="-4.55 -1.3 0.6" size="0.05 0.6" rgba="0.6 0.6 1 1" contype="0" conaffinity="0" group="1"/>
+    <geom name="goal_own_bar" type="box" pos="-4.55 0 1.2" size="0.05 1.3 0.05" rgba="0.6 0.6 1 1" contype="0" conaffinity="0" group="1"/>
+
+    <!-- Ball. Radius/mass are guesses for a KidSize ball; match your real ball.
+         margin must stay 0 for the MJX JAX backend. -->
+    <body name="ball" pos="1 0 0.07">
+      <freejoint name="ball"/>
+      <geom name="ball" type="sphere" size="0.07" mass="0.15" material="ball"
+        contype="1" conaffinity="1" condim="6" friction="0.7 0.005 0.002" priority="2"/>
+    </body>
+  </worldbody>
+
+  <include file="sensor.xml"/>
+
+  <keyframe>
+    <key name="home"
+      qpos="
+    0 0 -0.03
+    1 0 0 0
+    0 0 0 0 0 0 0 0
+    0 -0.15  -0.6 -1.2  0.7 -0.15
+    0 0.15  0.6  1.2 -0.7 0.15
+    1 0 0.07  1 0 0 0"
+      ctrl="
+    0 -0.15 -0.6 -1.2  0.7 -0.15
+    0 0.15 0.6  1.2 -0.7 0.15
+    0 0 0 0 0 0 0 0"/>
+  </keyframe>
+</mujoco>

@@ -1,0 +1,9 @@
+<mujoco>
+  <!-- Foot-floor contact sensors (replace collision.geoms_colliding, which
+       does not work with the MuJoCo Warp backend). Order matches
+       eros_constants.FEET_GEOMS: left, then right. -->
+  <sensor>
+    <contact name="l_foot_floor_found" geom1="l_ankle_roll_geom" geom2="floor" num="1" reduce="mindist" data="found"/>
+    <contact name="r_foot_floor_found" geom1="r_ankle_roll_geom" geom2="floor" num="1" reduce="mindist" data="found"/>
+  </sensor>
+</mujoco>

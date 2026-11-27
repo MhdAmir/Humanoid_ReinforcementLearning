@@ -17,6 +17,7 @@
 from mujoco_playground._src.locomotion.eros import eros_constants as constants
 from mujoco_playground._src.locomotion.eros.base import ErosEnv, get_assets
 from mujoco_playground._src.locomotion.eros.joystick import Joystick, default_config
+from mujoco_playground._src.locomotion.eros.striker import Striker
 from mujoco_playground._src.locomotion.eros.randomize import domain_randomize
 
 __all__ = [
@@ -24,6 +25,7 @@ __all__ = [
     "ErosEnv",
     "get_assets",
     "Joystick",
+    "Striker",
     "default_config",
     "domain_randomize",
 ]

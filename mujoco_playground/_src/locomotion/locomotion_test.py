@@ -29,7 +29,14 @@ class TestSuite(parameterized.TestCase):
       for env_name in locomotion.ALL_ENVS
   )
   def test_can_create_all_environments(self, env_name: str) -> None:
-    env = locomotion.load(env_name)
+    overrides = {}
+    if "RoughTerrain" in env_name:
+      # MJX's JAX backend does not support margin on hfield-vs-box contacts
+      # (the EROS foot boxes have margin=0.001), so rough terrain needs Warp.
+      if jax.default_backend() != "gpu":
+        self.skipTest("rough terrain needs impl='warp' (NVIDIA GPU)")
+      overrides = {"impl": "warp"}
+    env = locomotion.load(env_name, config_overrides=overrides)
     state = jax.jit(env.reset)(jax.random.PRNGKey(42))
     state = jax.jit(env.step)(state, jp.zeros(env.action_size))
     self.assertIsNotNone(state)

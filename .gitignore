@@ -5,3 +5,6 @@ __pycache__
 MUJOCO_LOG.TXT
 mujoco_menagerie
 checkpoints/
+logs
+.mujoco_playground_asset_cache/
+kaggle_working/

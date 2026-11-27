@@ -17,6 +17,7 @@
 <worldbody>
 <geom name="floor" type="hfield" hfield="hfield" material="groundplane" contype="1" conaffinity="0" priority="1" friction="1.0"/>
 </worldbody>
+<include file="sensor.xml"/>
 <keyframe>
 <key name="home" qpos="0 0 -0.123 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 -1.0 0.4 0 0 0 -0.6 1.0 -0.4 0" ctrl="0 0 0.6 -1.0 0.4 0 0 0 -0.6 1.0 -0.4 0 0 0 0 0 0 0 0 0"/>
 </keyframe>

@@ -100,6 +100,12 @@
         <body name="head_lnk" pos="0 0.0222 0.004" quat="0.499998 0.5 -0.500002 -0.5">
           <inertial pos="-0.053099 -0.017329 0.00020841" quat="0.630878 -0.000125452 0.000158554 0.775882" mass="0.12439" diaginertia="8.23697e-05 7.96123e-05 4.6962e-05" />
           <joint name="head" pos="0 0 0" axis="0 0 1" class="mx24" />
+          <!-- Head camera (guess: front face of the head box, 4 cm above the joint).
+               In this frame the camera looks along +y, up is -x, left is -z.
+               striker.py uses this site for the field-of-view check. -->
+          <site name="camera" pos="-0.04 0.015 0" size="0.008" rgba="0 1 0 1" />
+          <!-- Same pose as the site, for viewing what the robot sees (fovy = vertical FOV). -->
+          <camera name="head_cam" pos="-0.04 0.015 0" xyaxes="0 0 1 -1 0 0" fovy="54" />
           <!-- <joint name="head_backlash" pos="0 0 0" axis="0 0 1" class="backlash_joint" /> -->
           <geom type="mesh" rgba="0.79216 0.81961 0.93333 1" mesh="head_lnk" contype="0" conaffinity="0" group="1" />
           <geom type="box" pos="-0.041161 -0.026638 0.000200" size="0.051247 0.040206 0.051000" rgba="0.5 0.5 0.5 0.5" group="3" contype="0" conaffinity="0" margin="0.001" condim="4" friction="0.8 0.005 0.0001" />

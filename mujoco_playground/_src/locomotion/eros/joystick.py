@@ -43,7 +43,6 @@ import numpy as np
 
 from mujoco_playground._src import gait
 from mujoco_playground._src import mjx_env
-from mujoco_playground._src.collision import geoms_colliding
 from mujoco_playground._src.locomotion.eros import base as eros_base
 from mujoco_playground._src.locomotion.eros import eros_constants as consts
 
@@ -60,6 +59,14 @@ def default_config() -> config_dict.ConfigDict:
       action_repeat=1,
       action_scale=0.5,
       history_len=1,
+      # MJX backend: "jax" or "warp" (MuJoCo Warp, needs an NVIDIA GPU).
+      impl="jax",
+      naconmax=8 * 8192,
+      # Warp only: max contacts from convex collision (hfield vs foot box on
+      # rough terrain). None would mean naconmax, whose EPA scratch buffers do
+      # not fit on a 6 GB GPU. Raise it if Warp warns about dropped contacts.
+      naccdmax=8192,
+      njmax=80,
       soft_joint_pos_limit_factor=0.95,
       noise_config=config_dict.create(
           level=1.0,  # Set to 0.0 to disable noise.
@@ -232,11 +239,11 @@ class Joystick(eros_base.ErosEnv):
         [self._mj_model.site(name).id for name in consts.FEET_SITES]
     )
 
-    # Floor and foot collision geom IDs.
-    self._floor_geom_id = self._mj_model.geom("floor").id
-    self._feet_geom_id = np.array(
-        [self._mj_model.geom(name).id for name in consts.FEET_GEOMS]
-    )
+    # Foot-floor contact sensor addresses in sensordata (see sensor.xml).
+    self._feet_floor_sensor_adr = np.array([
+        self._mj_model.sensor_adr[self._mj_model.sensor(name).id]
+        for name in consts.FEET_FLOOR_SENSORS
+    ])
 
     # Per-joint position noise scale (in leg-actuator order, matching policy).
     qpos_noise_scale = np.zeros(consts.NUM_LEG_DOFS)
@@ -285,12 +292,17 @@ class Joystick(eros_base.ErosEnv):
     )
 
     # Initialise full actuator control at home position (leg + arm/head).
-    data = mjx_env.init(
-        self.mjx_model,
+    data = mjx_env.make_data(
+        self.mj_model,
         qpos=qpos,
         qvel=qvel,
         ctrl=self._default_ctrl,
+        impl=self.mjx_model.impl.value,
+        naconmax=self._config.naconmax,
+        naccdmax=self._config.naccdmax,
+        njmax=self._config.njmax,
     )
+    data = mjx.forward(self.mjx_model, data)
 
     # Gait phase initialisation.
     rng, key = jax.random.split(rng)
@@ -334,10 +346,7 @@ class Joystick(eros_base.ErosEnv):
       metrics[f"reward/{k}"] = jp.zeros(())
     metrics["swing_peak"] = jp.zeros(())
 
-    contact = jp.array([
-        geoms_colliding(data, geom_id, self._floor_geom_id)
-        for geom_id in self._feet_geom_id
-    ])
+    contact = self._get_feet_contact(data)
     obs = self._get_obs(data, info, contact)
     reward, done = jp.zeros(2)
     return mjx_env.State(data, obs, reward, done, metrics, info)
@@ -386,10 +395,7 @@ class Joystick(eros_base.ErosEnv):
     state.info["motor_targets"] = leg_targets
 
     # Contact detection.
-    contact = jp.array([
-        geoms_colliding(data, geom_id, self._floor_geom_id)
-        for geom_id in self._feet_geom_id
-    ])
+    contact = self._get_feet_contact(data)
     contact_filt = contact | state.info["last_contact"]
     first_contact = (state.info["feet_air_time"] > 0.0) * contact_filt
     state.info["feet_air_time"] += self.dt
@@ -438,6 +444,10 @@ class Joystick(eros_base.ErosEnv):
     done = done.astype(reward.dtype)
     state = state.replace(data=data, obs=obs, reward=reward, done=done)
     return state
+
+  def _get_feet_contact(self, data: mjx.Data) -> jax.Array:
+    """Return [left, right] booleans: foot box geom touching the floor."""
+    return data.sensordata[self._feet_floor_sensor_adr] > 0
 
   # -------------------------------------------------------------------------
   # Termination

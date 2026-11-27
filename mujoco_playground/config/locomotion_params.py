@@ -1,25 +1,29 @@
-# Copyright 2025 DeepMind Technologies Limited
+# Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
-#     http://www.apache.org/licenses/LICENSE-2.0
+#     https://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# ==============================================================================
+
 """RL config for Locomotion envs."""
+
+from typing import Optional
 
 from ml_collections import config_dict
 
 from mujoco_playground._src import locomotion
 
 
-def brax_ppo_config(env_name: str) -> config_dict.ConfigDict:
+def brax_ppo_config(
+    env_name: str, impl: Optional[str] = None
+) -> config_dict.ConfigDict:
   """Returns tuned Brax PPO config for the given environment."""
   env_config = locomotion.get_default_config(env_name)
 
@@ -45,80 +49,10 @@ def brax_ppo_config(env_name: str) -> config_dict.ConfigDict:
           policy_obs_key="state",
           value_obs_key="state",
       ),
+      num_resets_per_eval=10,
   )
 
-  if env_name in ("Go1JoystickFlatTerrain", "Go1JoystickRoughTerrain"):
-    rl_config.num_timesteps = 200_000_000
-    rl_config.num_evals = 10
-    rl_config.num_resets_per_eval = 1
-    rl_config.network_factory = config_dict.create(
-        policy_hidden_layer_sizes=(512, 256, 128),
-        value_hidden_layer_sizes=(512, 256, 128),
-        policy_obs_key="state",
-        value_obs_key="privileged_state",
-    )
-
-  elif env_name in ("Go1Handstand", "Go1Footstand"):
-    rl_config.num_timesteps = 100_000_000
-    rl_config.num_evals = 5
-    rl_config.network_factory = config_dict.create(
-        policy_hidden_layer_sizes=(512, 256, 128),
-        value_hidden_layer_sizes=(512, 256, 128),
-        policy_obs_key="state",
-        value_obs_key="privileged_state",
-    )
-
-  elif env_name == "Go1Backflip":
-    rl_config.num_timesteps = 200_000_000
-    rl_config.num_evals = 10
-    rl_config.discounting = 0.95
-    rl_config.network_factory = config_dict.create(
-        policy_hidden_layer_sizes=(512, 256, 128),
-        value_hidden_layer_sizes=(512, 256, 128),
-        policy_obs_key="state",
-        value_obs_key="privileged_state",
-    )
-
-  elif env_name == "Go1Getup":
-    rl_config.num_timesteps = 50_000_000
-    rl_config.num_evals = 5
-    rl_config.network_factory = config_dict.create(
-        policy_hidden_layer_sizes=(512, 256, 128),
-        value_hidden_layer_sizes=(512, 256, 128),
-        policy_obs_key="state",
-        value_obs_key="privileged_state",
-    )
-
-  elif env_name in ("G1JoystickFlatTerrain", "G1JoystickRoughTerrain"):
-    rl_config.num_timesteps = 200_000_000
-    rl_config.num_evals = 20
-    rl_config.clipping_epsilon = 0.2
-    rl_config.num_resets_per_eval = 1
-    rl_config.entropy_cost = 0.005
-    rl_config.network_factory = config_dict.create(
-        policy_hidden_layer_sizes=(512, 256, 128),
-        value_hidden_layer_sizes=(512, 256, 128),
-        policy_obs_key="state",
-        value_obs_key="privileged_state",
-    )
-
-  elif env_name in (
-      "BerkeleyHumanoidJoystickFlatTerrain",
-      "BerkeleyHumanoidJoystickRoughTerrain",
-  ):
-    rl_config.num_timesteps = 150_000_000
-    rl_config.num_evals = 15
-    rl_config.clipping_epsilon = 0.2
-    rl_config.num_resets_per_eval = 1
-    rl_config.entropy_cost = 0.005
-    rl_config.network_factory = config_dict.create(
-        policy_hidden_layer_sizes=(512, 256, 128),
-        value_hidden_layer_sizes=(512, 256, 128),
-        policy_obs_key="state",
-        value_obs_key="privileged_state",
-    )
-
-  elif env_name in (
+  if env_name in (
       "ErosJoystickFlatTerrain",
       "ErosJoystickRoughTerrain",
   ):
@@ -133,13 +67,14 @@ def brax_ppo_config(env_name: str) -> config_dict.ConfigDict:
         policy_obs_key="state",
         value_obs_key="privileged_state",
     )
-
-  elif env_name in (
-      "WolfgangJoystickFlatTerrain",
-      "WolfgangJoystickRoughTerrain",
-  ):
-    rl_config.num_timesteps = 150_000_000
-    rl_config.num_evals = 15
+  elif env_name in ("ErosStrikerChase", "ErosStrikerKick"):
+    # Teacher stages. For stage 4 (student fine-tune) override
+    # --policy_obs_key=student_state and resume from the DAgger checkpoint.
+    rl_config.num_timesteps = (
+        100_000_000 if env_name == "ErosStrikerChase" else 200_000_000
+    )
+    rl_config.num_evals = 10
+    rl_config.episode_length = 1000
     rl_config.clipping_epsilon = 0.2
     rl_config.num_resets_per_eval = 1
     rl_config.entropy_cost = 0.005
@@ -149,69 +84,15 @@ def brax_ppo_config(env_name: str) -> config_dict.ConfigDict:
         policy_obs_key="state",
         value_obs_key="privileged_state",
     )
-
-  elif env_name in (
-      "T1JoystickFlatTerrain",
-      "T1JoystickRoughTerrain",
-  ):
-    rl_config.num_timesteps = 200_000_000
-    rl_config.num_evals = 20
-    rl_config.clipping_epsilon = 0.2
-    rl_config.num_resets_per_eval = 1
-    rl_config.entropy_cost = 0.005
-    rl_config.network_factory = config_dict.create(
-        policy_hidden_layer_sizes=(512, 256, 128),
-        value_hidden_layer_sizes=(512, 256, 128),
-        policy_obs_key="state",
-        value_obs_key="privileged_state",
-    )
-
-  elif env_name in ("ApolloJoystickFlatTerrain",):
-    rl_config.num_timesteps = 200_000_000
-    rl_config.num_evals = 20
-    rl_config.clipping_epsilon = 0.2
-    rl_config.num_resets_per_eval = 1
-    rl_config.entropy_cost = 0.005
-    rl_config.network_factory = config_dict.create(
-      policy_hidden_layer_sizes=(512, 256, 128),
-      value_hidden_layer_sizes=(512, 256, 128),
-      policy_obs_key="state",
-      value_obs_key="privileged_state",
-    )
-  elif env_name in (
-      "X02JoystickFlatTerrain",
-      "X02JoystickRoughTerrain",
-  ):
-    rl_config.num_timesteps = 15_000_000
-    rl_config.num_evals = 15
-    rl_config.clipping_epsilon = 0.2
-    rl_config.num_resets_per_eval = 1
-    rl_config.entropy_cost = 0.005
-    rl_config.network_factory = config_dict.create(
-        policy_hidden_layer_sizes=(512, 256, 128),
-        value_hidden_layer_sizes=(512, 256, 128),
-        policy_obs_key="state",
-        value_obs_key="privileged_state",
-    )
-    rl_config.num_envs = 1024
-
-  elif env_name in (
-      "BarkourJoystick",
-      "H1InplaceGaitTracking",
-      "H1JoystickGaitTracking",
-      "Op3Joystick",
-      "SpotFlatTerrainJoystick",
-      "SpotGetup",
-      "SpotJoystickGaitTracking",
-  ):
-    pass  # use default config
   else:
     raise ValueError(f"Unsupported env: {env_name}")
 
   return rl_config
 
 
-def rsl_rl_config(env_name: str) -> config_dict.ConfigDict:
+def rsl_rl_config(
+    env_name: str, unused_impl: Optional[str] = None
+) -> config_dict.ConfigDict:
   """Returns tuned RSL-RL PPO config for the given environment."""
 
   rl_config = config_dict.create(
@@ -256,14 +137,11 @@ def rsl_rl_config(env_name: str) -> config_dict.ConfigDict:
   )
 
   if env_name in (
-      "Go1Getup",
-      "BerkeleyHumanoidJoystickFlatTerrain",
-      "G1Joystick",
-      "Go1JoystickFlatTerrain",
+      "ErosJoystickFlatTerrain",
+      "ErosJoystickRoughTerrain",
+      "ErosStrikerChase",
+      "ErosStrikerKick",
   ):
     rl_config.max_iterations = 1000
-  if env_name == "Go1JoystickFlatTerrain":
-    rl_config.algorithm.learning_rate = 3e-4
-    rl_config.algorithm.schedule = "fixed"
 
   return rl_config

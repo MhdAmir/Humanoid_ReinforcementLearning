@@ -1,17 +1,17 @@
-# Copyright 2025 DeepMind Technologies Limited
+# Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
-#     http://www.apache.org/licenses/LICENSE-2.0
+#     https://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# ==============================================================================
+
 """Locomotion environments."""
 
 import functools
@@ -22,154 +22,35 @@ from ml_collections import config_dict
 from mujoco import mjx
 
 from mujoco_playground._src import mjx_env
-from mujoco_playground._src.locomotion.apollo import joystick as apollo_joystick
-from mujoco_playground._src.locomotion.barkour import joystick as barkour_joystick
-from mujoco_playground._src.locomotion.berkeley_humanoid import joystick as berkeley_humanoid_joystick
-from mujoco_playground._src.locomotion.berkeley_humanoid import randomize as berkeley_humanoid_randomize
-from mujoco_playground._src.locomotion.wolfgang import joystick as wolfgang_joystick
-from mujoco_playground._src.locomotion.wolfgang import randomize as wolfgang_randomize
 from mujoco_playground._src.locomotion.eros import joystick as eros_joystick
+from mujoco_playground._src.locomotion.eros import striker as eros_striker
 from mujoco_playground._src.locomotion.eros import randomize as eros_randomize
-from mujoco_playground._src.locomotion.g1 import joystick as g1_joystick
-from mujoco_playground._src.locomotion.g1 import randomize as g1_randomize
-from mujoco_playground._src.locomotion.go1 import getup as go1_getup
-from mujoco_playground._src.locomotion.go1 import handstand as go1_handstand
-from mujoco_playground._src.locomotion.go1 import joystick as go1_joystick
-from mujoco_playground._src.locomotion.go1 import randomize as go1_randomize
-from mujoco_playground._src.locomotion.h1 import inplace_gait_tracking as h1_inplace_gait_tracking
-from mujoco_playground._src.locomotion.h1 import joystick_gait_tracking as h1_joystick_gait_tracking
-from mujoco_playground._src.locomotion.op3 import joystick as op3_joystick
-from mujoco_playground._src.locomotion.spot import getup as spot_getup
-from mujoco_playground._src.locomotion.spot import joystick as spot_joystick
-from mujoco_playground._src.locomotion.spot import joystick_gait_tracking as spot_joystick_gait_tracking
-from mujoco_playground._src.locomotion.t1 import joystick as t1_joystick
-from mujoco_playground._src.locomotion.t1 import randomize as t1_randomize
 
-
-mjx_env.ensure_menagerie_exists()  # Ensure menagerie exists when module is imported.
 
 _envs = {
-    "ApolloJoystickFlatTerrain": functools.partial(
-        apollo_joystick.Joystick, task="flat_terrain"
-    ),
-    "BarkourJoystick": barkour_joystick.Joystick,
-    "BerkeleyHumanoidJoystickFlatTerrain": functools.partial(
-        berkeley_humanoid_joystick.Joystick, task="flat_terrain"
-    ),
-    "BerkeleyHumanoidJoystickRoughTerrain": functools.partial(
-        berkeley_humanoid_joystick.Joystick, task="rough_terrain"
-    ),
-    "WolfgangJoystickFlatTerrain": functools.partial(
-        wolfgang_joystick.Joystick, task="flat_terrain"
-    ),
-    "WolfgangJoystickRoughTerrain": functools.partial(
-        wolfgang_joystick.Joystick, task="rough_terrain"
-    ),
     "ErosJoystickFlatTerrain": functools.partial(
         eros_joystick.Joystick, task="flat_terrain"
     ),
     "ErosJoystickRoughTerrain": functools.partial(
         eros_joystick.Joystick, task="rough_terrain"
     ),
-    "G1JoystickFlatTerrain": functools.partial(
-        g1_joystick.Joystick, task="flat_terrain"
-    ),
-    "G1JoystickRoughTerrain": functools.partial(
-        g1_joystick.Joystick, task="rough_terrain"
-    ),
-    "Go1JoystickFlatTerrain": functools.partial(
-        go1_joystick.Joystick, task="flat_terrain"
-    ),
-    "Go1JoystickRoughTerrain": functools.partial(
-        go1_joystick.Joystick, task="rough_terrain"
-    ),
-    "Go1Getup": go1_getup.Getup,
-    "Go1Handstand": go1_handstand.Handstand,
-    "Go1Footstand": go1_handstand.Footstand,
-    "H1InplaceGaitTracking": h1_inplace_gait_tracking.InplaceGaitTracking,
-    "H1JoystickGaitTracking": h1_joystick_gait_tracking.JoystickGaitTracking,
-    "Op3Joystick": op3_joystick.Joystick,
-    "SpotFlatTerrainJoystick": functools.partial(
-        spot_joystick.Joystick, task="flat_terrain"
-    ),
-    "SpotGetup": spot_getup.Getup,
-    "SpotJoystickGaitTracking": (
-        spot_joystick_gait_tracking.JoystickGaitTracking
-    ),
-    "T1JoystickFlatTerrain": functools.partial(
-        t1_joystick.Joystick, task="flat_terrain"
-    ),
-    "T1JoystickRoughTerrain": functools.partial(
-        t1_joystick.Joystick, task="rough_terrain"
-    ),
+    # Striker pipeline (see eros/striker.py): stage 1 chase, stage 2 kick.
+    "ErosStrikerChase": eros_striker.Striker,
+    "ErosStrikerKick": eros_striker.Striker,
 }
 
 _cfgs = {
-    "ApolloJoystickFlatTerrain": apollo_joystick.default_config,
-    "BarkourJoystick": barkour_joystick.default_config,
-    "BerkeleyHumanoidJoystickFlatTerrain": (
-        berkeley_humanoid_joystick.default_config
-    ),
-    "BerkeleyHumanoidJoystickRoughTerrain": (
-        berkeley_humanoid_joystick.default_config
-    ),
-    "WolfgangJoystickFlatTerrain": (
-        wolfgang_joystick.default_config
-    ),
-    "WolfgangJoystickRoughTerrain": (
-        wolfgang_joystick.default_config
-    ),
-    "ErosJoystickFlatTerrain": (
-        eros_joystick.default_config
-    ),
-    "ErosJoystickRoughTerrain": (
-        eros_joystick.default_config
-    ),
-    "G1JoystickFlatTerrain": g1_joystick.default_config,
-    "G1JoystickRoughTerrain": g1_joystick.default_config,
-    "Go1JoystickFlatTerrain": go1_joystick.default_config,
-    "Go1JoystickRoughTerrain": go1_joystick.default_config,
-    "Go1Getup": go1_getup.default_config,
-    "Go1Handstand": go1_handstand.default_config,
-    "Go1Footstand": go1_handstand.default_config,
-    "H1InplaceGaitTracking": h1_inplace_gait_tracking.default_config,
-    "H1JoystickGaitTracking": h1_joystick_gait_tracking.default_config,
-    "Op3Joystick": op3_joystick.default_config,
-    "SpotFlatTerrainJoystick": spot_joystick.default_config,
-    "SpotGetup": spot_getup.default_config,
-    "SpotJoystickGaitTracking": spot_joystick_gait_tracking.default_config,
-    "T1JoystickFlatTerrain": t1_joystick.default_config,
-    "T1JoystickRoughTerrain": t1_joystick.default_config,
+    "ErosJoystickFlatTerrain": eros_joystick.default_config,
+    "ErosJoystickRoughTerrain": eros_joystick.default_config,
+    "ErosStrikerChase": eros_striker.chase_config,
+    "ErosStrikerKick": eros_striker.default_config,
 }
 
 _randomizer = {
-    "BerkeleyHumanoidJoystickFlatTerrain": (
-        berkeley_humanoid_randomize.domain_randomize
-    ),
-    "BerkeleyHumanoidJoystickRoughTerrain": (
-        berkeley_humanoid_randomize.domain_randomize
-    ),
-    "WolfgangJoystickFlatTerrain": (
-        wolfgang_randomize.domain_randomize
-    ),
-    "WolfgangJoystickRoughTerrain": (
-        wolfgang_randomize.domain_randomize
-    ),
-    "ErosJoystickFlatTerrain": (
-        eros_randomize.domain_randomize
-    ),
-    "ErosJoystickRoughTerrain": (
-        eros_randomize.domain_randomize
-    ),
-    "G1JoystickFlatTerrain": g1_randomize.domain_randomize,
-    "G1JoystickRoughTerrain": g1_randomize.domain_randomize,
-    "Go1JoystickFlatTerrain": go1_randomize.domain_randomize,
-    "Go1JoystickRoughTerrain": go1_randomize.domain_randomize,
-    "Go1Getup": go1_randomize.domain_randomize,
-    "Go1Handstand": go1_randomize.domain_randomize,
-    "Go1Footstand": go1_randomize.domain_randomize,
-    "T1JoystickFlatTerrain": t1_randomize.domain_randomize,
-    "T1JoystickRoughTerrain": t1_randomize.domain_randomize,
+    "ErosJoystickFlatTerrain": eros_randomize.domain_randomize,
+    "ErosJoystickRoughTerrain": eros_randomize.domain_randomize,
+    "ErosStrikerChase": eros_striker.domain_randomize,
+    "ErosStrikerKick": eros_striker.domain_randomize,
 }
 
 
@@ -191,7 +72,7 @@ def register_environment(
       env_class: The environment class.
       cfg_class: The default configuration.
   """
-  _envs[env_name] = env_class
+  _envs[env_name] = env_class  # pyrefly: ignore[unsupported-operation]
   _cfgs[env_name] = cfg_class
 
 

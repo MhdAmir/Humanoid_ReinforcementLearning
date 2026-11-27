@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "playground"
-version = "0.0.5"
+version = "0.2.0"
 readme = "README.md"
 authors = [
     {name = "Google DeepMind", email = "mujoco@deepmind.com"},
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.12,<3.14"
 dynamic = ["description"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -17,30 +17,34 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: Apache Software License",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering",
 ]
 dependencies = [
-    "brax>=0.12.1",
+    "absl-py",
+    "brax>=0.14.2",
     "etils",
     "flax",
     "jax",
     "lxml",
+    "mediapy",
     "ml_collections",
-    "mujoco-mjx>=3.2.7",
-    "mujoco>=3.2.7",
+    "mujoco-mjx[warp]>=4.0.1",
+    "mujoco>=4.0.1",
+    "mujoco-warp>=4.0.1",
+    "orbax-checkpoint>=0.11.22",
     "tqdm",
-    "mediapy>=1.2.4",
     "wandb>=0.20.1",
-    "tf2onnx>=1.16.1",
-    "tensorflow>=2.19.0",
+    "onnx>=1.16.0",
     "onnxruntime>=1.22.0",
 ]
 keywords = ["mjx", "mujoco", "sim2real", "reinforcement learning"]
 
 [project.optional-dependencies]
+cuda = [
+    "jax[cuda12]",
+]
 test = [
     "absl-py",
     "dm_control",
@@ -49,9 +53,7 @@ test = [
 ]
 notebooks = [
     "matplotlib",
-    "mediapy",
     "jupyter",
-    "wandb",
 ]
 dev = [
     "playground[test]",
@@ -63,13 +65,33 @@ dev = [
     "pylint",
     "pytest-xdist",
 ]
+# Only for the TensorFlow-based ONNX export cells in
+# learning/notebooks/locomotion.ipynb; learning/export_onnx.py does not need it.
+tf-export = [
+    "tf2onnx>=1.16.1",
+    "tensorflow>=2.19.0",
+]
+learning = [
+    "rsl-rl-lib>=3.0.0",
+    "wandb",
+]
 all = [
     "playground[dev]",
+    "playground[cuda]",
     "playground[notebooks]",
+    "playground[learning]",
+    "playground[tf-export]",
 ]
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
-packages = ["mujoco_playground"]
+packages = ["mujoco_playground", "learning"]
+
+[project.scripts]
+train-jax-ppo = "learning.train_jax_ppo:run"
+train-rsl-ppo = "learning.train_rsl_rl:run"
 
 [tool.ruff]
 lint.select = [
@@ -154,4 +176,11 @@ include = [
     "mujoco_playground/__init__.py",
     "mujoco_playground/_src/**/*",
     "mujoco_playground/config/**/*",
+    "learning/**/*",
 ]
+
+[tool.uv.sources]
+# Brax 0.14.2 (latest PyPI release) still calls jax.device_put_replicated,
+# which JAX >= 0.10 removed. Pin to a main-branch commit that has the fix;
+# switch back to PyPI once a newer Brax release is out.
+brax = { git = "https://github.com/google/brax", rev = "c8605294264a7b7546268adbb4beabc9eb624000" }

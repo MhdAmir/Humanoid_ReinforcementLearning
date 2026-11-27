@@ -28,6 +28,9 @@ FEET_ONLY_ROUGH_TERRAIN_XML = (
 )
 
 
+STRIKER_XML = ROOT_PATH / "xmls" / "scene_mjx_feetonly_striker.xml"
+
+
 def task_to_xml(task_name: str) -> epath.Path:
   return {
       "flat_terrain": FEET_ONLY_FLAT_TERRAIN_XML,
@@ -49,6 +52,13 @@ RIGHT_FEET_GEOMS = [
 
 FEET_GEOMS = LEFT_FEET_GEOMS + RIGHT_FEET_GEOMS
 
+# Contact sensors (xmls/sensor.xml) reporting foot-floor contact, in the
+# same left/right order as FEET_GEOMS.
+FEET_FLOOR_SENSORS = [
+    "l_foot_floor_found",
+    "r_foot_floor_found",
+]
+
 # ---------------------------------------------------------------------------
 # Sites used for foot position tracking.
 # These must exist in the XML (we reference them for site_xpos queries).
@@ -62,6 +72,24 @@ FEET_SITES = [
 # Root body name.
 # ---------------------------------------------------------------------------
 ROOT_BODY = "base_link"
+
+# Robot forward direction expressed in the ROOT_BODY frame. EROS faces -y of
+# base_link (knees bend towards -y, left foot is at +x).
+FORWARD_AXIS_BASE = (0.0, -1.0, 0.0)
+
+# Ball (striker scene only).
+BALL_JOINT = "ball"
+BALL_GEOM = "ball"
+BALL_BODY = "ball"
+
+# Head: neck pans about world z, head tilts (positive = look up).
+NECK_JOINT = "neck"
+HEAD_JOINT = "head"
+CAMERA_SITE = "camera"
+# Camera axes expressed in the camera site frame (see eros_mjx_feetonly.xml).
+CAMERA_FORWARD_AXIS = (0.0, 1.0, 0.0)
+CAMERA_LEFT_AXIS = (0.0, 0.0, -1.0)
+CAMERA_UP_AXIS = (-1.0, 0.0, 0.0)
 
 # ---------------------------------------------------------------------------
 # IMU sensor names (all defined on the "imu" site in the XML).
